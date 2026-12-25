@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Портфолио увлечений — Интерактивное резюме</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключение шрифта Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Иконки Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        dark: {
+                            950: '#09090b',
+                            900: '#121216',
+                            800: '#18181f',
+                            700: '#272732',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-dark-950 text-zinc-100 font-sans antialiased min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Уведомление (Toast) вместо alert() -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-zinc-900 border border-zinc-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+            <i id="toast-icon" data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+            <span id="toast-message" class="text-sm font-medium">Сохранено!</span>
+        </div>
+    </div>
+
+    <!-- Шапка сайта (Профиль + Навигация + Админка) -->
+    <header class="sticky top-0 z-40 bg-dark-950/85 backdrop-blur-xl border-b border-zinc-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                
+                <!-- Мини-карточка автора резюме -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center font-bold text-lg text-white shadow-lg shadow-indigo-500/20 shrink-0" id="header-avatar">
+                            ЛТ
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 id="header-name" class="font-bold text-base sm:text-lg text-white leading-tight">Любовь Торгашина</h1>
+                                <span id="header-status" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                    Открыта к проектам
+                                </span>
+                            </div>
+                            <p id="header-subtitle" class="text-xs text-zinc-400 truncate max-w-[240px] sm:max-w-md">Дизайнер, исследовательница и энтузиаст творческих технологий</p>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка Админ-панели на мобильных -->
+                    <button onclick="openAdminAuth()" class="md:hidden p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-300 transition flex items-center gap-1.5 text-xs font-medium">
+                        <i data-lucide="settings" class="w-4 h-4 text-indigo-400"></i>
+                        <span>Админка</span>
+                    </button>
+                </div>
+
+                <!-- Правая часть: Контакты и Админка (Десктоп) -->
+                <div class="hidden md:flex items-center gap-3">
+                    <div id="header-contacts" class="flex items-center gap-3 text-xs text-zinc-400 mr-2">
+                        <!-- Заполняется через JS -->
+                    </div>
+                    <button onclick="openAdminAuth()" class="px-3.5 py-2 rounded-xl bg-indigo-600/15 hover:bg-indigo-600/25 border border-indigo-500/30 text-indigo-300 hover:text-indigo-200 transition flex items-center gap-2 text-xs font-semibold">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                        <span>Админ-панель</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Горизонтальная навигация по 7 страницам -->
+            <nav class="flex items-center gap-1.5 overflow-x-auto pb-3 pt-1 no-scrollbar" id="top-nav" aria-label="Навигация по увлечениям">
+                <!-- Кнопки 1–7 генерируются через JS -->
+            </nav>
+        </div>
+    </header>
+
+    <!-- Основной контент (Активная страница увлечения) -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+        
+        <!-- Верхняя панель управления страницей: Индикатор 1-7 и кнопки Вперёд/Назад -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 bg-dark-900/70 border border-zinc-800/80 p-3 sm:px-5 rounded-2xl">
+            <div class="flex items-center gap-3">
+                <span id="page-badge" class="px-3 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-bold tracking-wide uppercase">
+                    Страница 1 из 7
+                </span>
+                <div class="hidden sm:flex items-center gap-1.5" id="page-dots">
+                    <!-- Точки индикатора 1-7 -->
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <button onclick="prevPage()" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 active:scale-95">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>Предыдущее</span>
+                </button>
+                <button onclick="nextPage()" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 active:scale-95">
+                    <span>Следующее увлечение</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Контейнер страницы увлечения с плавной анимацией -->
+        <article id="hobby-page-container" class="transition-all duration-300 opacity-100 transform translate-y-0">
+            <!-- Hero-блок с обложкой и заголовком -->
+            <div class="relative rounded-3xl overflow-hidden border border-zinc-800 bg-dark-900 shadow-2xl mb-8">
+                <div class="aspect-[16/9] sm:aspect-[21/9] w-full relative overflow-hidden bg-zinc-900">
+                    <img id="hobby-cover" src="" alt="Обложка увлечения" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105">
+                    <div class="absolute inset-0 bg-gradient-to-t from-dark-950 via-dark-950/60 to-transparent"></div>
+                    
+                    <!-- Кнопка быстрого редактирования текущей страницы -->
+                    <button onclick="openAdminDirect()" title="Редактировать эту страницу" class="absolute top-4 right-4 px-3 py-2 rounded-xl bg-dark-950/75 hover:bg-dark-900 backdrop-blur-md border border-zinc-700/80 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5 text-indigo-400"></i>
+                        <span class="hidden sm:inline">Редактировать раздел</span>
+                    </button>
+
+                    <!-- Текст поверх обложки -->
+                    <div class="absolute bottom-0 left-0 right-0 p-6 sm:p-10">
+                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-white mb-3">
+                            <span id="hobby-category-icon">⚡</span>
+                            <span id="hobby-experience">Опыт: более 5 лет</span>
+                        </div>
+                        <h2 id="hobby-title" class="text-2xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-2">
+                            Название увлечения
+                        </h2>
+                        <p id="hobby-slogan" class="text-sm sm:text-lg text-zinc-300 max-w-3xl font-normal">
+                            Подзаголовок или вдохновляющий слоган данного направления
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Сетка: Описание + Навыки/Достижения -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 mb-8">
+                
+                <!-- Подробное описание (2 колонки) -->
+                <div class="lg:col-span-2 bg-dark-900/90 border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-xl">
+                    <div class="flex items-center gap-2.5 mb-5">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                            <i data-lucide="book-open" class="w-5 h-5"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">История, опыт и мотивация</h3>
+                    </div>
+                    <div id="hobby-description" class="space-y-4 text-zinc-300 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                        <!-- Текст описания -->
+                    </div>
+                </div>
+
+                <!-- Ключевые навыки и достижения (1 колонка) -->
+                <div class="bg-dark-900/90 border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2.5 mb-5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                                <i data-lucide="award" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white">Навыки и достижения</h3>
+                        </div>
+                        <ul id="hobby-skills" class="space-y-3">
+                            <!-- Список навыков -->
+                        </ul>
+                    </div>
+
+                    <div class="mt-6 pt-5 border-t border-zinc-800/80 flex items-center justify-between text-xs text-zinc-400">
+                        <span>Раздел портфолио</span>
+                        <span id="hobby-footer-num" class="font-mono font-semibold text-zinc-300">#01 / 07</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Галерея фотографий -->
+            <div class="bg-dark-900/90 border border-zinc-800/90 rounded-3xl p-6 sm:p-8 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400">
+                            <i data-lucide="images" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-white">Фотогалерея проекта</h3>
+                            <p class="text-xs text-zinc-400">Нажмите на любое фото для просмотра в полном размере</p>
+                        </div>
+                    </div>
+                    <span id="gallery-count" class="text-xs font-medium px-3 py-1 rounded-full bg-zinc-800 text-zinc-300">
+                        3 фото
+                    </span>
+                </div>
+
+                <div id="hobby-gallery" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                    <!-- Карточки галереи -->
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <!-- Футер с полной контактной карточкой -->
+    <footer class="border-t border-zinc-800/80 bg-dark-900/60 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                <div>
+                    <div class="flex items-center gap-2.5 mb-2">
+                        <span id="footer-name" class="font-bold text-lg text-white">Любовь Торгашина</span>
+                        <span id="footer-status" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                            Открыта к проектам
+                        </span>
+                    </div>
+                    <p id="footer-bio" class="text-sm text-zinc-400 max-w-xl">
+                        Интерактивное резюме увлечений. Все 7 направлений отражают мой практический опыт, эстетический вкус и страсть к созданию нового.
+                    </p>
+                </div>
+
+                <div id="footer-contacts" class="flex flex-wrap gap-3">
+                    <!-- Контакты из профиля -->
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ЛАЙТБОКС ДЛЯ ПРОСМОТРА ФОТО -->
+    <div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/95 backdrop-blur-md flex items-center justify-center p-4" onclick="closeLightbox(event)">
+        <button onclick="closeLightbox(event, true)" class="absolute top-5 right-5 p-3 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700 transition z-10">
+            <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+        <button onclick="prevLightboxImg(event)" class="absolute left-4 sm:left-8 p-3 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700 transition z-10">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+        <div class="max-w-5xl max-h-[85vh] flex flex-col items-center" onclick="event.stopPropagation()">
+            <img id="lightbox-img" src="" alt="Просмотр фото" class="max-h-[75vh] w-auto rounded-2xl shadow-2xl border border-zinc-800 object-contain">
+            <p id="lightbox-caption" class="mt-4 text-sm sm:text-base text-zinc-200 font-medium text-center bg-zinc-900/80 px-4 py-2 rounded-xl border border-zinc-800"></p>
+        </div>
+        <button onclick="nextLightboxImg(event)" class="absolute right-4 sm:right-8 p-3 rounded-full bg-zinc-900/90 hover:bg-zinc-800 text-white border border-zinc-700 transition z-10">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО АВТОРИЗАЦИИ В АДМИНКУ -->
+    <div id="admin-auth-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-dark-900 border border-zinc-800 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white">Вход в Админ-панель</h3>
+                </div>
+                <button onclick="closeAdminAuth()" class="p-2 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-sm text-zinc-400 mb-4">
+                Введите пароль администратора для редактирования страниц, текстов и загрузки фотографий.
+            </p>
+            <div class="bg-indigo-500/10 border border-indigo-500/25 rounded-xl p-3 mb-5 flex items-center justify-between">
+                <span class="text-xs text-indigo-300">Тестовый пароль:</span>
+                <code class="text-xs font-mono font-bold bg-indigo-500/20 text-indigo-200 px-2.5 py-1 rounded-lg">admin</code>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-400 mb-1.5">Пароль</label>
+                    <input type="password" id="admin-password-input" placeholder="Введите admin..." class="w-full px-4 py-3 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 text-white text-sm outline-none transition">
+                    <p id="admin-auth-error" class="hidden text-xs text-rose-400 mt-1.5">Неверный пароль. Попробуйте: admin</p>
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeAdminAuth()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-medium transition">
+                        Отмена
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-lg shadow-indigo-600/20">
+                        Войти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ПОЛНОЦЕННАЯ АДМИН-ПАНЕЛЬ (МОДАЛЬНОЕ ОКНО) -->
+    <div id="admin-panel-modal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-6 overflow-y-auto">
+        <div class="bg-dark-900 border border-zinc-800 rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
+            
+            <!-- Шапка Админки -->
+            <div class="px-6 py-4 bg-dark-950 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
+                        <i data-lucide="sliders" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-lg font-bold text-white leading-tight">Управление портфолио (Админ-панель)</h2>
+                        <p class="text-xs text-zinc-400">Все изменения сохраняются локально в вашем браузере</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button onclick="exportJSON()" title="Скачать резервную копию JSON" class="px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Экспорт JSON</span>
+                    </button>
+                    <label title="Загрузить из JSON" class="cursor-pointer px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition">
+                        <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                        <span class="hidden sm:inline">Импорт JSON</span>
+                        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                    </label>
+                    <button onclick="closeAdminPanel()" class="p-2 rounded-xl bg-zinc-800/80 hover:bg-rose-500/20 hover:text-rose-400 text-zinc-400 transition ml-1">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Вкладки Админки: Редактирование увлечений / Профиль автора -->
+            <div class="px-6 pt-3 bg-dark-950/60 border-b border-zinc-800 flex gap-2 overflow-x-auto">
+                <button id="tab-btn-hobbies" onclick="switchAdminTab('hobbies')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition whitespace-nowrap">
+                    Редактирование страниц (1–7)
+                </button>
+                <button id="tab-btn-profile" onclick="switchAdminTab('profile')" class="px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition whitespace-nowrap">
+                    Общий профиль и контакты
+                </button>
+            </div>
+
+            <!-- Тело Админки (Прокручиваемое) -->
+            <div class="p-6 overflow-y-auto flex-grow space-y-6">
+                
+                <!-- ВКЛАДКА 1: РЕДАКТИРОВАНИЕ УВЛЕЧЕНИЙ -->
+                <div id="admin-tab-hobbies" class="space-y-6">
+                    <!-- Выбор страницы 1-7 -->
+                    <div class="bg-dark-950 p-4 rounded-2xl border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <label class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+                            <i data-lucide="layers" class="w-4 h-4 text-indigo-400"></i>
+                            Выберите страницу для редактирования:
+                        </label>
+                        <select id="admin-hobby-select" onchange="loadHobbyIntoAdminForm(this.value)" class="px-4 py-2.5 rounded-xl bg-dark-900 border border-zinc-700 text-white text-sm font-medium outline-none focus:border-indigo-500 sm:min-w-[320px]">
+                            <!-- Опции 1-7 -->
+                        </select>
+                    </div>
+
+                    <!-- Поля выбранного увлечения -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Название увлечения</label>
+                            <input type="text" id="edit-hobby-title" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                        </div>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Эмодзи</label>
+                                <input type="text" id="edit-hobby-icon" class="w-full px-3 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm text-center outline-none">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="block text-xs font-medium text-zinc-400 mb-1.5">Опыт / Стаж</label>
+                                <input type="text" id="edit-hobby-exp" placeholder="Например: Опыт: 4 года" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Подзаголовок / Слоган</label>
+                        <input type="text" id="edit-hobby-slogan" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Подробное описание (история, опыт, почему нравится)</label>
+                        <textarea id="edit-hobby-desc" rows="5" class="w-full px-4 py-3 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none leading-relaxed"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Ключевые навыки и достижения (каждый пункт с новой строки)</label>
+                        <textarea id="edit-hobby-skills" rows="4" placeholder="Пайка SMD-компонентов&#10;Проектирование печатных плат..." class="w-full px-4 py-3 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Управление обложкой -->
+                    <div class="bg-dark-950 p-4 rounded-2xl border border-zinc-800 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="text-sm font-semibold text-zinc-200">Главное фото (Обложка)</label>
+                            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-2 transition">
+                                <i data-lucide="image-plus" class="w-4 h-4"></i>
+                                <span>Загрузить новую обложку</span>
+                                <input type="file" accept="image/*" onchange="handleCoverUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                        <div class="relative h-40 rounded-xl overflow-hidden border border-zinc-800 bg-zinc-900">
+                            <img id="edit-cover-preview" src="" alt="Превью обложки" class="w-full h-full object-cover">
+                        </div>
+                    </div>
+
+                    <!-- Управление галереей -->
+                    <div class="bg-dark-950 p-4 rounded-2xl border border-zinc-800 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <label class="text-sm font-semibold text-zinc-200 block">Фотогалерея увлечения</label>
+                                <span class="text-xs text-zinc-400">Фото автоматически сжимаются для надёжного хранения</span>
+                            </div>
+                            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-2 transition">
+                                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                <span>Добавить фото в галерею</span>
+                                <input type="file" accept="image/*" multiple onchange="handleGalleryUpload(event)" class="hidden">
+                            </label>
+                        </div>
+
+                        <div id="admin-gallery-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                            <!-- Список фото в админке с подписями и удалением -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ВКЛАДКА 2: ПРОФИЛЬ И КОНТАКТЫ -->
+                <div id="admin-tab-profile" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Имя и Фамилия</label>
+                            <input type="text" id="edit-profile-name" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Статус (бейдж)</label>
+                            <input type="text" id="edit-profile-status" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Краткий слоган в шапке</label>
+                        <input type="text" id="edit-profile-subtitle" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1.5">Описание в подвале сайта (О себе)</label>
+                        <textarea id="edit-profile-bio" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none"></textarea>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Telegram</label>
+                            <input type="text" id="edit-profile-telegram" placeholder="@username" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Email</label>
+                            <input type="email" id="edit-profile-email" placeholder="mail@example.com" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1.5">GitHub / Сайт</label>
+                            <input type="text" id="edit-profile-github" placeholder="github.com/user" class="w-full px-4 py-2.5 rounded-xl bg-dark-950 border border-zinc-700 focus:border-indigo-500 text-white text-sm outline-none">
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Подвал Админки: Сохранение и Сброс -->
+            <div class="px-6 py-4 bg-dark-950 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onclick="confirmResetData()" id="reset-btn" class="px-4 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span id="reset-btn-text">Сбросить к стандартным настройкам</span>
+                </button>
+
+                <div class="flex items-center gap-3 ml-auto">
+                    <button type="button" onclick="closeAdminPanel()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition">
+                        Закрыть
+                    </button>
+                    <button type="button" onclick="saveAdminChanges()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold transition shadow-lg shadow-indigo-600/25 flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Сохранить изменения</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* Скрытие полосы прокрутки в горизонтальном меню навигации */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+
+    <script>
+        // =========================================================================
+        // 1. ГЕНЕРАТОР КАЧЕСТВЕННЫХ SVG-ИЛЛЮСТРАЦИЙ ДЛЯ СТАРТОВОГО КОНТЕНТА
+        // =========================================================================
+        function createArtSVG(title, subtitle, c1, c2, patternType) {
+            let pattern = '';
+            if (patternType === 'circuit') {
+                pattern = `<g stroke="rgba(255,255,255,0.14)" stroke-width="2" fill="none">
+                    <path d="M50 100 H250 L300 150 H550 M150 400 V280 L200 230 H450 M650 80 V220 L720 290 H950"/>
+                    <circle cx="250" cy="100" r="6" fill="rgba(255,255,255,0.3)"/>
+                    <circle cx="550" cy="150" r="6" fill="rgba(255,255,255,0.3)"/>
+                    <circle cx="450" cy="230" r="6" fill="rgba(255,255,255,0.3)"/>
+                    <rect x="330" y="180" width="90" height="90" rx="14" stroke="rgba(255,255,255,0.25)" stroke-width="3"/>
+                </g>`;
+            } else if (patternType === 'bars') {
+                pattern = `<g fill="rgba(255,255,255,0.12)">
+                    <rect x="120" y="140" width="24" height="220" rx="12"/>
+                    <rect x="850" y="140" width="24" height="220" rx="12"/>
+                    <rect x="90" y="180" width="880" height="16" rx="8"/>
+                    <circle cx="500" cy="250" r="110" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="14"/>
+                </g>`;
+            } else if (patternType === 'pc') {
+                pattern = `<g stroke="rgba(255,255,255,0.16)" stroke-width="2.5" fill="none">
+                    <rect x="280" y="90" width="440" height="320" rx="24"/>
+                    <circle cx="380" cy="190" r="45"/>
+                    <circle cx="380" cy="310" r="45"/>
+                    <rect x="480" y="150" width="180" height="45" rx="8"/>
+                    <rect x="480" y="220" width="180" height="130" rx="12"/>
+                </g>`;
+            } else if (patternType === 'game') {
+                pattern = `<g stroke="rgba(255,255,255,0.16)" stroke-width="3" fill="none">
+                    <polygon points="500,80 650,250 500,420 350,250"/>
+                    <circle cx="500" cy="250" r="60"/>
+                    <line x1="200" y1="250" x2="320" y2="250"/>
+                    <line x1="680" y1="250" x2="800" y2="250"/>
+                </g>`;
+            } else if (patternType === 'camera') {
+                pattern = `<g stroke="rgba(255,255,255,0.18)" stroke-width="2.5" fill="none">
+                    <circle cx="500" cy="250" r="140"/>
+                    <circle cx="500" cy="250" r="95"/>
+                    <circle cx="500" cy="250" r="45"/>
+                    <line x1="360" y1="250" x2="405" y2="250"/>
+                    <line x1="595" y1="250" x2="640" y2="250"/>
+                </g>`;
+            } else if (patternType === 'mountain') {
+                pattern = `<g fill="rgba(255,255,255,0.12)">
+                    <polygon points="150,420 420,130 680,420"/>
+                    <polygon points="430,420 670,170 900,420" fill="rgba(255,255,255,0.18)"/>
+                    <circle cx="760" cy="110" r="36"/>
+                </g>`;
+            } else {
+                pattern = `<g stroke="rgba(255,255,255,0.16)" stroke-width="3" fill="none">
+                    <polyline points="360,180 280,250 360,320"/>
+                    <polyline points="640,180 720,250 640,320"/>
+                    <line x1="530" y1="160" x2="470" y2="340"/>
+                </g>`;
+            }
+
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="500" viewBox="0 0 1000 500">
+                <defs>
+                    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="${c1}"/>
+                        <stop offset="100%" stop-color="${c2}"/>
+                    </linearGradient>
+                </defs>
+                <rect width="1000" height="500" fill="url(#g)"/>
+                ${pattern}
+                <text x="50%" y="445" font-family="Inter, sans-serif" font-size="20" font-weight="600" fill="rgba(255,255,255,0.65)" text-anchor="middle" letter-spacing="2">${subtitle.toUpperCase()}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        // =========================================================================
+        // 2. НАЧАЛЬНЫЕ ДАННЫЕ (7 УВЛЕЧЕНИЙ + ПРОФИЛЬ)
+        // =========================================================================
+        const DEFAULT_DATA = {
+            profile: {
+                name: "Любовь Торгашина",
+                status: "Открыта к проектам",
+                subtitle: "Дизайнер, исследовательница и энтузиаст творческих технологий",
+                bio: "Интерактивное резюме увлечений. Каждая из 7 страниц раскрывает мои навыки, дисциплину и подход к решению задач через призму любимых дел и авторских проектов.",
+                telegram: "@lyubov_torgashina",
+                email: "lyubov.torgashina@example.ru",
+                github: "github.com/lyubov-torgashina"
+            },
+            hobbies: [
+                {
+                    id: 1,
+                    title: "Цифровая иллюстрация и графический дизайн",
+                    icon: "🎨",
+                    experience: "Опыт: 6 лет",
+                    slogan: "От первых карандашных набросков до выразительных визуальных историй",
+                    cover: createArtSVG("Иллюстрация", "Digital Art • Procreate • Vector", "#311042", "#6d28d9", "camera"),
+                    description: "Моё увлечение визуальным искусством началось с акварельных скетчбуков и постепенно переросло в работу с цифровой графикой, айдентикой и созданием иллюстраций для веб-проектов.\n\nМне нравится сам процесс поиска визуальной метафоры: подбор гармоничной цветовой палитры, работа со светотенью, композицией и типографикой, чтобы каждая деталь передавала нужное настроение.\n\nЭто направление развило во мне насмотренность, внимание к мельчайшим деталям и умение превращать абстрактные идеи в понятные и эстетичные образы.",
+                    skills: [
+                        "Создание векторных и растровых иллюстраций (Procreate, Illustrator, Figma)",
+                        "Разработка цветовых палитр, композиции и визуального стиля",
+                        "Дизайн интерфейсов, иконок и графических элементов для веба",
+                        "Подготовка макетов к печати и цифровой публикации",
+                        "Скетчинг и быстрая визуализация концепций"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Серия плакатов", "Минималистичная типографика и цвет", "#2e1065", "#7c3aed", "camera"), caption: "Серия авторских постеров с акцентом на геометрию и цвет" },
+                        { url: createArtSVG("Набор иконок", "Кастомная графика для интерфейсов", "#1e1b4b", "#4f46e5", "camera"), caption: "Система векторных иконок и иллюстраций для мобильного приложения" },
+                        { url: createArtSVG("Цифровой скетч", "Работа со светом и фактурами", "#3b0764", "#9333ea", "camera"), caption: "Эксперименты с фактурными кистями и вечерним освещением" }
+                    ]
+                },
+                {
+                    id: 2,
+                    title: "Йога, пилатес и функциональный тренинг",
+                    icon: "🧘‍♀️",
+                    experience: "Опыт: 5 лет",
+                    slogan: "Баланс тела и разума, гибкость, выносливость и внутренняя опора",
+                    cover: createArtSVG("Йога и баланс", "Yoga • Pilates • Mindfulness", "#064e3b", "#059669", "bars"),
+                    description: "Регулярная практика йоги и пилатеса стала для меня главным источником энергии, ясности ума и устойчивости к стрессу в насыщенном рабочем ритме.\n\nВ работе с телом я ценю осознанность и плавную прогрессию: сложные балансы на руках, глубокая растяжка и укрепление мышц кора требуют терпения, концентрации на дыхании и уважения к своим ресурсам.\n\nЗанятия 4 раза в неделю научили меня системности, умению слышать себя и сохранять спокойствие даже в самых динамичных проектах.",
+                    skills: [
+                        "Уверенное выполнение силовых балансов и перевёрнутых асан",
+                        "Глубокая проработка гибкости, мобильности суставов и осанки",
+                        "Дыхательные практики (пранаяма) для восстановления концентрации",
+                        "Составление сбалансированных комплексов утренней и вечерней практики",
+                        "Регулярный тренировочный режим без выгорания на протяжении 5 лет"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Утренняя практика", "Дыхание и растяжка на рассвете", "#022c22", "#10b981", "bars"), caption: "Утренний комплекс на мобильность и пробуждение энергии" },
+                        { url: createArtSVG("Баланс и сила", "Контроль центра и устойчивость", "#064e3b", "#0d9488", "bars"), caption: "Отработка балансовых поз и укрепление мышц-стабилизаторов" },
+                        { url: createArtSVG("Практика на природе", "Занятия на свежем воздухе", "#134e4a", "#14b8a6", "bars"), caption: "Выездная практика на открытой террасе у воды" }
+                    ]
+                },
+                {
+                    id: 3,
+                    title: "Умный дом и домашняя электроника",
+                    icon: "⚡",
+                    experience: "Опыт: 4 года",
+                    slogan: "Уютное пространство, где технологии незаметно заботятся о комфорте",
+                    cover: createArtSVG("Умный дом", "Smart Home • IoT • Automation", "#1e1b4b", "#2563eb", "circuit"),
+                    description: "Мне всегда было интересно, как устроены современные гаджеты изнутри, поэтому я увлеклась настройкой сценариев умного дома, датчиков климата и адаптивного освещения.\n\nЯ самостоятельно настраиваю локальные серверы автоматизации, объединяю устройства разных экосистем и продумываю логику сценариев: от мягкого утреннего света до автоматического контроля влажности для домашних растений.\n\nЭто хобби научило меня структурировать сложные логические цепочки, тестировать гипотезы и находить изящные технические решения для повседневных задач.",
+                    skills: [
+                        "Настройка экосистемы Home Assistant и сценариев автоматизации",
+                        "Интеграция датчиков климата, освещения и безопасности по Zigbee и Wi-Fi",
+                        "Проектирование сценариев адаптивного циркадного освещения",
+                        "Базовая пайка, сборка LED-подсветок и диагностика устройств",
+                        "Оптимизация энергопотребления и локальная работа без облаков"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Центр управления", "Дашборд климата и освещения", "#0f172a", "#1d4ed8", "circuit"), caption: "Персональная панель управления микроклиматом и светом в квартире" },
+                        { url: createArtSVG("Адаптивный свет", "Светодиодные сцены для работы и отдыха", "#1e1b4b", "#4338ca", "circuit"), caption: "Настройка тёплой вечерней подсветки рабочей зоны" },
+                        { url: createArtSVG("Сенсоры для растений", "Автоматический контроль влажности почвы", "#172554", "#0284c7", "circuit"), caption: "Система уведомлений о поливе и уровне освещённости" }
+                    ]
+                },
+                {
+                    id: 4,
+                    title: "Настольные и сюжетные видеоигры",
+                    icon: "🎮",
+                    experience: "Опыт: 9 лет",
+                    slogan: "Стратегическое планирование, командная синергия и любовь к продуманным мирам",
+                    cover: createArtSVG("Игровые миры", "Strategy • RPG • Board Games", "#450a0a", "#be123c", "game"),
+                    description: "Для меня игры — это интерактивное искусство, тренировка стратегического мышления и отличный способ провести время с друзьями за сложной кооперативной партией.\n\nЯ обожаю глубокие сюжетные RPG, экономические стратегии и сложные настольные евро-игры, где нужно просчитывать ресурсы на несколько ходов вперёд и адаптироваться к меняющимся условиям.\n\nКроме того, я часто выступаю организатором игровых вечеров: изучаю правила, объясняю механики новичкам и слежу за тем, чтобы каждый участник получил удовольствие от процесса.",
+                    skills: [
+                        "Стратегическое планирование и управление ресурсами в играх",
+                        "Координация команды в кооперативных и тактических режимах",
+                        "Умение быстро осваивать сложные правила и понятно объяснять их другим",
+                        "Анализ геймдизайна, баланса механик и пользовательского опыта",
+                        "Организация тематических вечеров настольных игр для друзей"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Стратегический вечер", "Коллекция любимых настольных игр", "#450a0a", "#e11d48", "game"), caption: "Подготовка игровой зоны для вечерней кооперативной партии" },
+                        { url: createArtSVG("Атмосферные RPG", "Исследование открытых миров и сюжетов", "#3f0d12", "#9f1239", "game"), caption: "Уютное рабочее и игровое пространство с мягкой подсветкой" },
+                        { url: createArtSVG("Разбор механик", "Заметки по геймдизайну и балансу", "#1f2937", "#dc2626", "game"), caption: "Анализ пользовательских интерфейсов в современных играх" }
+                    ]
+                },
+                {
+                    id: 5,
+                    title: "Фотография и цветокоррекция",
+                    icon: "📷",
+                    experience: "Опыт: 5 лет",
+                    slogan: "Умение ловить живые эмоции, геометрию света и атмосферу момента",
+                    cover: createArtSVG("Фотография", "Portrait • Street • Lightroom", "#422006", "#b45309", "camera"),
+                    description: "Фотография научила меня замечать красоту в простых вещах: утренних бликах на фасадах зданий, искренних улыбках в портретах и спокойствии природы на закате.\n\nСнимаю на беззеркальную камеру, отдавая предпочтение светосильным фикс-объективам, которые помогают мягко отделить главный объект от фона и передать глубину кадра.\n\nОтдельное удовольствие приносит обработка снимков в Lightroom: работа с цветом, полутонами и естественной передачей кожи без перегруженной ретуши.",
+                    skills: [
+                        "Портретная, городская и предметная съёмка с естественным светом",
+                        "Уверенная работа в ручном режиме камеры (выдержка, диафрагма, ISO)",
+                        "Цветокоррекция и проявка RAW-файлов в Adobe Lightroom",
+                        "Построение гармоничной композиции, работа с перспективой и ритмом",
+                        "Подготовка целостных фотоисторий и визуального контента для блогов"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Золотой час", "Тёплый закатный свет в городском парке", "#451a03", "#d97706", "camera"), caption: "Портретная серия в контровом закатном освещении" },
+                        { url: createArtSVG("Архитектурный ритм", "Линии, тени и геометрия улиц", "#27272a", "#b45309", "camera"), caption: "Утренняя прогулка с камерой и поиск минималистичных ракурсов" },
+                        { url: createArtSVG("Предметный кадр", "Эстетика деталей и фактур", "#1c1917", "#92400e", "camera"), caption: "Предметная съёмка книг, керамики и авторских иллюстраций" }
+                    ]
+                },
+                {
+                    id: 6,
+                    title: "Путешествия и треккинг",
+                    icon: "🏔️",
+                    experience: "Опыт: 6 лет",
+                    slogan: "Новые горизонты, горные тропы и вдохновение от открытия мира",
+                    cover: createArtSVG("Путешествия", "Trekking • Travel • Discovery", "#064e3b", "#0f766e", "mountain"),
+                    description: "Путешествия для меня — лучший способ расширить кругозор, сменить обстановку и привезти из каждой поездки свежие идеи для творчества и работы.\n\nЯ люблю как насыщенные культурные маршруты по историческим городам, так и однодневные и многодневные выходы на горные тропы с рюкзаком и фотоаппаратом.\n\nСамостоятельное планирование поездок научило меня продумывать логистику до мелочей, гибко реагировать на изменения погоды или расписания и находить интересные локации вдали от стандартных туристических троп.",
+                    skills: [
+                        "Самостоятельное проектирование сложных маршрутов и логистики поездок",
+                        "Ориентирование на местности по офлайн-картам и GPS-трекам",
+                        "Подбор комфортного и лёгкого снаряжения для треккинга",
+                        "Ведение путевых заметок и тревел-фотодневников",
+                        "Посещено более 25 регионов и пройдены десятки горных маршрутов"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Горный рассвет", "Панорама хребта на высоте 2200 метров", "#0f172a", "#0d9488", "mountain"), caption: "Утренний выход на смотровую площадку над облаками" },
+                        { url: createArtSVG("Озёрный край", "Пеший маршрут вдоль горного озера", "#064e3b", "#047857", "mountain"), caption: "Треккинг по живописной тропе в национальном парке" },
+                        { url: createArtSVG("Старый город", "Узкие улочки и архитектура", "#134e4a", "#0891b2", "mountain"), caption: "Исследование исторической архитектуры во время осенней поездки" }
+                    ]
+                },
+                {
+                    id: 7,
+                    title: "Веб-разработка и создание интерфейсов",
+                    icon: "💻",
+                    experience: "Опыт: 5 лет",
+                    slogan: "Соединяю эстетику дизайна с чистым, быстрым и понятным кодом",
+                    cover: createArtSVG("Веб-разработка", "HTML • Tailwind • JavaScript • UI/UX", "#172554", "#1d4ed8", "code"),
+                    description: "Веб-разработка объединяет все мои сильные стороны: здесь встречаются любовь к визуальной гармонии, логика проектирования и стремление делать цифровые продукты удобными для людей.\n\nМне нравится создавать интерактивные веб-страницы, лендинги и небольшие веб-приложения с нуля: от продумывания структуры и адаптивной сетки до плавных анимаций и локального хранения данных.\n\nЯ уделяю особое внимание чистоте интерфейса, доступности на мобильных устройствах и тому, чтобы пользователь с первой секунды понимал, как взаимодействовать с сайтом.",
+                    skills: [
+                        "Адаптивная вёрстка: HTML5, CSS3, Tailwind CSS",
+                        "Интерактивная логика на JavaScript (ES6+), работа с DOM и LocalStorage",
+                        "Проектирование UI/UX прототипов и дизайн-систем в Figma",
+                        "Оптимизация скорости загрузки и работы с графикой в браузере",
+                        "Контроль версий в Git и публикация проектов"
+                    ],
+                    gallery: [
+                        { url: createArtSVG("Интерактивное резюме", "Конструктор портфолио с локальной админкой", "#0f172a", "#2563eb", "code"), caption: "Разработка SPA-резюме с редактированием контента в браузере" },
+                        { url: createArtSVG("Дизайн-система", "Компоненты и типографика для веб-проектов", "#1e1b4b", "#3b82f6", "code"), caption: "Библиотека адаптивных карточек и элементов навигации" },
+                        { url: createArtSVG("Творческий лендинг", "Анимации и визуальное повествование", "#172554", "#0284c7", "code"), caption: "Промо-страница для серии авторских иллюстраций" }
+                    ]
+                }
+            ]
+        };
+
+        // =========================================================================
+        // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И РАБОТА С LOCALSTORAGE
+        // =========================================================================
+        const STORAGE_KEY = 'hobby_resume_lyubov_torgashina_v1';
+        let appData = loadAppData();
+        let currentPageIndex = 0; // 0..6
+        let currentLightboxIndex = 0;
+        let adminSelectedHobbyIndex = 0;
+        let resetConfirmPending = false;
+
+        function loadAppData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.profile && Array.isArray(parsed.hobbies) && parsed.hobbies.length === 7) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error("Ошибка чтения localStorage:", e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                return true;
+            } catch (e) {
+                showToast("Ошибка: превышен лимит памяти браузера для фото. Удалите лишние фото.", "error");
+                return false;
+            }
+        }
+
+        // =========================================================================
+        // 4. ОТРИСОВКА ИНТЕРФЕЙСА (ШАПКА, НАВИГАЦИЯ, СТРАНИЦА УВЛЕЧЕНИЯ)
+        // =========================================================================
+        function renderProfile() {
+            const p = appData.profile;
+            const initials = p.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2) || 'ЛТ';
+            
+            document.getElementById('header-avatar').textContent = initials;
+            document.getElementById('header-name').textContent = p.name;
+            document.getElementById('header-status').textContent = p.status;
+            document.getElementById('header-subtitle').textContent = p.subtitle;
+
+            document.getElementById('footer-name').textContent = p.name;
+            document.getElementById('footer-status').textContent = p.status;
+            document.getElementById('footer-bio').textContent = p.bio;
+
+            // Контакты в шапке
+            const headerContacts = document.getElementById('header-contacts');
+            headerContacts.innerHTML = `
+                ${p.telegram ? `<span class="flex items-center gap-1 hover:text-zinc-200 transition"><i data-lucide="send" class="w-3.5 h-3.5 text-sky-400"></i>${escapeHtml(p.telegram)}</span>` : ''}
+                ${p.email ? `<span class="flex items-center gap-1 hover:text-zinc-200 transition"><i data-lucide="mail" class="w-3.5 h-3.5 text-indigo-400"></i>${escapeHtml(p.email)}</span>` : ''}
+            `;
+
+            // Контакты в футере
+            const footerContacts = document.getElementById('footer-contacts');
+            footerContacts.innerHTML = `
+                ${p.telegram ? `<div class="px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 flex items-center gap-2"><i data-lucide="send" class="w-4 h-4 text-sky-400"></i><span>${escapeHtml(p.telegram)}</span></div>` : ''}
+                ${p.email ? `<div class="px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 flex items-center gap-2"><i data-lucide="mail" class="w-4 h-4 text-indigo-400"></i><span>${escapeHtml(p.email)}</span></div>` : ''}
+                ${p.github ? `<div class="px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 flex items-center gap-2"><i data-lucide="globe" class="w-4 h-4 text-emerald-400"></i><span>${escapeHtml(p.github)}</span></div>` : ''}
+            `;
+        }
+
+        function renderTopNav() {
+            const nav = document.getElementById('top-nav');
+            nav.innerHTML = appData.hobbies.map((hobby, idx) => {
+                const isActive = idx === currentPageIndex;
+                return `
+                    <button onclick="goToPage(${idx})" class="shrink-0 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all flex items-center gap-2 border ${
+                        isActive 
+                        ? 'bg-indigo-600 text-white border-indigo-500 shadow-lg shadow-indigo-600/25' 
+                        : 'bg-dark-900/90 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 border-zinc-800'
+                    }">
+                        <span class="text-xs font-mono opacity-75">${idx + 1}.</span>
+                        <span>${escapeHtml(hobby.icon)}</span>
+                        <span class="truncate max-w-[140px] sm:max-w-[180px]">${escapeHtml(hobby.title)}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Индикатор-точки 1–7
+            const dots = document.getElementById('page-dots');
+            dots.innerHTML = appData.hobbies.map((_, idx) => `
+                <button onclick="goToPage(${idx})" title="Страница ${idx + 1}" class="h-2 rounded-full transition-all ${
+                    idx === currentPageIndex ? 'w-6 bg-indigo-500' : 'w-2 bg-zinc-700 hover:bg-zinc-500'
+                }"></button>
+            `).join('');
+        }
+
+        function renderCurrentPage() {
+            const hobby = appData.hobbies[currentPageIndex];
+            const container = document.getElementById('hobby-page-container');
+
+            // Плавное затухание при смене страницы
+            container.classList.add('opacity-0', 'translate-y-2');
+
+            setTimeout(() => {
+                document.getElementById('page-badge').textContent = `Страница ${currentPageIndex + 1} из 7`;
+                document.getElementById('hobby-footer-num').textContent = `#0${currentPageIndex + 1} / 07`;
+
+                document.getElementById('hobby-cover').src = hobby.cover;
+                document.getElementById('hobby-category-icon').textContent = hobby.icon;
+                document.getElementById('hobby-experience').textContent = hobby.experience;
+                document.getElementById('hobby-title').textContent = hobby.title;
+                document.getElementById('hobby-slogan').textContent = hobby.slogan;
+                document.getElementById('hobby-description').textContent = hobby.description;
+
+                // Навыки и достижения
+                const skillsList = document.getElementById('hobby-skills');
+                skillsList.innerHTML = hobby.skills.map(skill => `
+                    <li class="flex items-start gap-2.5 text-sm text-zinc-300 bg-dark-950/70 p-3 rounded-xl border border-zinc-800/80">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+                        <span>${escapeHtml(skill)}</span>
+                    </li>
+                `).join('');
+
+                // Галерея
+                const galleryGrid = document.getElementById('hobby-gallery');
+                document.getElementById('gallery-count').textContent = `${hobby.gallery.length} фото`;
+
+                if (hobby.gallery.length === 0) {
+                    galleryGrid.innerHTML = `<p class="col-span-full text-sm text-zinc-500 text-center py-8">В галерее пока нет фотографий. Вы можете добавить их через Админ-панель.</p>`;
+                } else {
+                    galleryGrid.innerHTML = hobby.gallery.map((item, idx) => `
+                        <div onclick="openLightbox(${idx})" class="group relative rounded-2xl overflow-hidden border border-zinc-800 bg-dark-950 cursor-pointer aspect-[16/10] shadow-md">
+                            <img src="${item.url}" alt="${escapeHtml(item.caption || 'Фото')}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent opacity-80 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <p class="text-xs sm:text-sm font-medium text-white line-clamp-2">${escapeHtml(item.caption || 'Фотография проекта')}</p>
+                                    <span class="w-8 h-8 rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center text-white shrink-0 group-hover:bg-indigo-600 transition">
+                                        <i data-lucide="maximize-2" class="w-4 h-4"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                renderTopNav();
+                lucide.createIcons();
+
+                container.classList.remove('opacity-0', 'translate-y-2');
+            }, 140);
+        }
+
+        // =========================================================================
+        // 5. НАВИГАЦИЯ ПО СТРАНИЦАМ (1–7) И КЛАВИАТУРА
+        // =========================================================================
+        function goToPage(index) {
+            if (index < 0) index = appData.hobbies.length - 1;
+            if (index >= appData.hobbies.length) index = 0;
+            currentPageIndex = index;
+            renderCurrentPage();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function prevPage() {
+            goToPage(currentPageIndex - 1);
+        }
+
+        function nextPage() {
+            goToPage(currentPageIndex + 1);
+        }
+
+        // Переключение стрелками клавиатуры (если не открыто модальное окно)
+        document.addEventListener('keydown', (e) => {
+            const isModalOpen = !document.getElementById('admin-panel-modal').classList.contains('hidden') ||
+                                !document.getElementById('admin-auth-modal').classList.contains('hidden');
+            const isLightboxOpen = !document.getElementById('lightbox').classList.contains('hidden');
+
+            if (isLightboxOpen) {
+                if (e.key === 'Escape') closeLightbox(e, true);
+                if (e.key === 'ArrowLeft') prevLightboxImg(e);
+                if (e.key === 'ArrowRight') nextLightboxImg(e);
+                return;
+            }
+
+            if (!isModalOpen) {
+                if (e.key === 'ArrowLeft') prevPage();
+                if (e.key === 'ArrowRight') nextPage();
+            }
+        });
+
+        // =========================================================================
+        // 6. ЛАЙТБОКС ДЛЯ ФОТОГАЛЕРЕИ
+        // =========================================================================
+        function openLightbox(imgIdx) {
+            const gallery = appData.hobbies[currentPageIndex].gallery;
+            if (!gallery || !gallery.length) return;
+            currentLightboxIndex = imgIdx;
+            updateLightboxContent();
+            document.getElementById('lightbox').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function updateLightboxContent() {
+            const gallery = appData.hobbies[currentPageIndex].gallery;
+            const item = gallery[currentLightboxIndex];
+            document.getElementById('lightbox-img').src = item.url;
+            document.getElementById('lightbox-caption').textContent = `${currentLightboxIndex + 1} / ${gallery.length} — ${item.caption || 'Без описания'}`;
+        }
+
+        function prevLightboxImg(e) {
+            if (e) e.stopPropagation();
+            const len = appData.hobbies[currentPageIndex].gallery.length;
+            currentLightboxIndex = (currentLightboxIndex - 1 + len) % len;
+            updateLightboxContent();
+        }
+
+        function nextLightboxImg(e) {
+            if (e) e.stopPropagation();
+            const len = appData.hobbies[currentPageIndex].gallery.length;
+            currentLightboxIndex = (currentLightboxIndex + 1) % len;
+            updateLightboxContent();
+        }
+
+        function closeLightbox(e, force = false) {
+            if (force || e.target.id === 'lightbox') {
+                document.getElementById('lightbox').classList.add('hidden');
+                document.body.style.overflow = '';
+            }
+        }
+
+        // =========================================================================
+        // 7. АВТОРИЗАЦИЯ И АДМИН-ПАНЕЛЬ
+        // =========================================================================
+        let isAdminAuthenticated = false;
+
+        function openAdminAuth() {
+            if (isAdminAuthenticated) {
+                openAdminPanel(currentPageIndex);
+                return;
+            }
+            document.getElementById('admin-password-input').value = '';
+            document.getElementById('admin-auth-error').classList.add('hidden');
+            document.getElementById('admin-auth-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('admin-password-input').focus(), 100);
+        }
+
+        function openAdminDirect() {
+            openAdminAuth();
+        }
+
+        function closeAdminAuth() {
+            document.getElementById('admin-auth-modal').classList.add('hidden');
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const pass = document.getElementById('admin-password-input').value.trim();
+            if (pass === 'admin') {
+                isAdminAuthenticated = true;
+                closeAdminAuth();
+                openAdminPanel(currentPageIndex);
+                showToast("Вход выполнен. Добро пожаловать в админ-панель!");
+            } else {
+                document.getElementById('admin-auth-error').classList.remove('hidden');
+            }
+        }
+
+        function openAdminPanel(initialHobbyIdx = 0) {
+            adminSelectedHobbyIndex = initialHobbyIdx;
+            resetConfirmPending = false;
+            document.getElementById('reset-btn-text').textContent = "Сбросить к стандартным настройкам";
+
+            // Заполняем селект 7 страниц
+            const select = document.getElementById('admin-hobby-select');
+            select.innerHTML = appData.hobbies.map((h, i) => `
+                <option value="${i}">Страница ${i + 1}: ${h.icon} ${escapeHtml(h.title)}</option>
+            `).join('');
+            select.value = adminSelectedHobbyIndex;
+
+            // Заполняем поля профиля
+            const p = appData.profile;
+            document.getElementById('edit-profile-name').value = p.name;
+            document.getElementById('edit-profile-status').value = p.status;
+            document.getElementById('edit-profile-subtitle').value = p.subtitle;
+            document.getElementById('edit-profile-bio').value = p.bio;
+            document.getElementById('edit-profile-telegram').value = p.telegram;
+            document.getElementById('edit-profile-email').value = p.email;
+            document.getElementById('edit-profile-github').value = p.github;
+
+            loadHobbyIntoAdminForm(adminSelectedHobbyIndex);
+            document.getElementById('admin-panel-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeAdminPanel() {
+            document.getElementById('admin-panel-modal').classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        function switchAdminTab(tab) {
+            const hobbiesTab = document.getElementById('admin-tab-hobbies');
+            const profileTab = document.getElementById('admin-tab-profile');
+            const btnHobbies = document.getElementById('tab-btn-hobbies');
+            const btnProfile = document.getElementById('tab-btn-profile');
+
+            if (tab === 'hobbies') {
+                hobbiesTab.classList.remove('hidden');
+                profileTab.classList.add('hidden');
+                btnHobbies.className = "px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition whitespace-nowrap";
+                btnProfile.className = "px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition whitespace-nowrap";
+            } else {
+                hobbiesTab.classList.add('hidden');
+                profileTab.classList.remove('hidden');
+                btnProfile.className = "px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition whitespace-nowrap";
+                btnHobbies.className = "px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 transition whitespace-nowrap";
+            }
+        }
+
+        // Временный буфер редактируемого увлечения
+        let tempHobby = null;
+
+        function loadHobbyIntoAdminForm(index) {
+            adminSelectedHobbyIndex = parseInt(index, 10);
+            tempHobby = JSON.parse(JSON.stringify(appData.hobbies[adminSelectedHobbyIndex]));
+
+            document.getElementById('edit-hobby-title').value = tempHobby.title;
+            document.getElementById('edit-hobby-icon').value = tempHobby.icon;
+            document.getElementById('edit-hobby-exp').value = tempHobby.experience;
+            document.getElementById('edit-hobby-slogan').value = tempHobby.slogan;
+            document.getElementById('edit-hobby-desc').value = tempHobby.description;
+            document.getElementById('edit-hobby-skills').value = tempHobby.skills.join('\n');
+            document.getElementById('edit-cover-preview').src = tempHobby.cover;
+
+            renderAdminGalleryList();
+        }
+
+        function renderAdminGalleryList() {
+            const container = document.getElementById('admin-gallery-list');
+            if (!tempHobby.gallery.length) {
+                container.innerHTML = `<p class="col-span-full text-xs text-zinc-500 py-4 text-center">Нет фотографий в галерее. Нажмите «Добавить фото в галерею».</p>`;
+                return;
+            }
+
+            container.innerHTML = tempHobby.gallery.map((item, idx) => `
+                <div class="bg-dark-900 border border-zinc-800 rounded-xl p-2.5 flex flex-col gap-2">
+                    <div class="relative aspect-[16/10] rounded-lg overflow-hidden bg-zinc-950">
+                        <img src="${item.url}" class="w-full h-full object-cover">
+                        <button type="button" onclick="removeAdminGalleryItem(${idx})" title="Удалить фото" class="absolute top-2 right-2 p-1.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white shadow transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                    <input type="text" value="${escapeHtml(item.caption || '')}" onchange="updateAdminGalleryCaption(${idx}, this.value)" placeholder="Подпись к фото..." class="w-full px-2.5 py-1.5 rounded-lg bg-dark-950 border border-zinc-700 text-xs text-zinc-200 outline-none focus:border-indigo-500">
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function removeAdminGalleryItem(idx) {
+            tempHobby.gallery.splice(idx, 1);
+            renderAdminGalleryList();
+        }
+
+        function updateAdminGalleryCaption(idx, val) {
+            tempHobby.gallery[idx].caption = val;
+        }
+
+        // =========================================================================
+        // 8. ЗАГРУЗКА И СЖАТИЕ ИЗОБРАЖЕНИЙ ЧЕРЕЗ CANVAS ДЛЯ LOCALSTORAGE
+        // =========================================================================
+        function compressImageToDataURL(file, maxWidth = 1280, quality = 0.82) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > maxWidth) {
+                            height = Math.round((height * maxWidth) / width);
+                            width = maxWidth;
+                        }
+
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        resolve(compressedDataUrl);
+                    };
+                    img.onerror = reject;
+                    img.src = event.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleCoverUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageToDataURL(file, 1400, 0.85);
+                tempHobby.cover = dataUrl;
+                document.getElementById('edit-cover-preview').src = dataUrl;
+                showToast("Новая обложка загружена и сжата!");
+            } catch (err) {
+                showToast("Не удалось обработать изображение", "error");
+            }
+            e.target.value = '';
+        }
+
+        async function handleGalleryUpload(e) {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+            try {
+                for (const file of files) {
+                    const dataUrl = await compressImageToDataURL(file, 1100, 0.8);
+                    const cleanName = file.name.replace(/\.[^/.]+$/, "");
+                    tempHobby.gallery.push({
+                        url: dataUrl,
+                        caption: cleanName || "Новое фото"
+                    });
+                }
+                renderAdminGalleryList();
+                showToast(`Добавлено фото: ${files.length}`);
+            } catch (err) {
+                showToast("Ошибка при загрузке фотографий", "error");
+            }
+            e.target.value = '';
+        }
+
+        // =========================================================================
+        // 9. СОХРАНЕНИЕ, СБРОС И ЭКСПОРТ/ИМПОРТ JSON
+        // =========================================================================
+        function saveAdminChanges() {
+            // Собираем данные текущего редактируемого увлечения
+            tempHobby.title = document.getElementById('edit-hobby-title').value.trim() || "Без названия";
+            tempHobby.icon = document.getElementById('edit-hobby-icon').value.trim() || "⭐";
+            tempHobby.experience = document.getElementById('edit-hobby-exp').value.trim() || "Опыт";
+            tempHobby.slogan = document.getElementById('edit-hobby-slogan').value.trim();
+            tempHobby.description = document.getElementById('edit-hobby-desc').value.trim();
+            tempHobby.skills = document.getElementById('edit-hobby-skills').value
+                .split('\n')
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            appData.hobbies[adminSelectedHobbyIndex] = tempHobby;
+
+            // Собираем данные профиля
+            appData.profile = {
+                name: document.getElementById('edit-profile-name').value.trim() || "Автор резюме",
+                status: document.getElementById('edit-profile-status').value.trim(),
+                subtitle: document.getElementById('edit-profile-subtitle').value.trim(),
+                bio: document.getElementById('edit-profile-bio').value.trim(),
+                telegram: document.getElementById('edit-profile-telegram').value.trim(),
+                email: document.getElementById('edit-profile-email').value.trim(),
+                github: document.getElementById('edit-profile-github').value.trim()
+            };
+
+            if (saveToStorage()) {
+                currentPageIndex = adminSelectedHobbyIndex;
+                renderProfile();
+                renderCurrentPage();
+                closeAdminPanel();
+                showToast("Все изменения успешно сохранены!");
+            }
+        }
+
+        function confirmResetData() {
+            const btnText = document.getElementById('reset-btn-text');
+            if (!resetConfirmPending) {
+                resetConfirmPending = true;
+                btnText.textContent = "Нажмите ещё раз для подтверждения сброса";
+                setTimeout(() => {
+                    resetConfirmPending = false;
+                    if (btnText) btnText.textContent = "Сбросить к стандартным настройкам";
+                }, 4000);
+                return;
+            }
+
+            localStorage.removeItem(STORAGE_KEY);
+            appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            resetConfirmPending = false;
+            btnText.textContent = "Сбросить к стандартным настройкам";
+
+            renderProfile();
+            renderCurrentPage();
+            openAdminPanel(currentPageIndex);
+            showToast("Настройки сброшены к исходным!");
+        }
+
+        function exportJSON() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", "hobby-resume-backup.json");
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast("Файл резервной копии JSON скачан!");
+        }
+
+        function importJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const imported = JSON.parse(event.target.result);
+                    if (imported && imported.profile && Array.isArray(imported.hobbies) && imported.hobbies.length === 7) {
+                        appData = imported;
+                        saveToStorage();
+                        renderProfile();
+                        renderCurrentPage();
+                        openAdminPanel(currentPageIndex);
+                        showToast("Данные успешно импортированы из JSON!");
+                    } else {
+                        showToast("Неверный формат файла JSON (требуется 7 страниц)", "error");
+                    }
+                } catch (err) {
+                    showToast("Ошибка чтения JSON файла", "error");
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        // =========================================================================
+        // 10. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        // =========================================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        let toastTimer = null;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            if (type === 'error') {
+                iconEl.setAttribute('data-lucide', 'alert-circle');
+                iconEl.className = 'w-5 h-5 text-rose-400';
+            } else {
+                iconEl.setAttribute('data-lucide', 'check-circle');
+                iconEl.className = 'w-5 h-5 text-emerald-400';
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        // Инициализация при загрузке
+        window.addEventListener('DOMContentLoaded', () => {
+            renderProfile();
+            renderCurrentPage();
+        });
+    </script>
+</body>
+</html>
